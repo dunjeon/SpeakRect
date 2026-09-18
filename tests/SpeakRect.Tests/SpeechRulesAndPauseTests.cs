@@ -61,6 +61,20 @@ public class SpeechRulesAndPauseTests
     }
 
     [Fact]
+    public void Strip_symbols_keeps_slash()
+    {
+        // and/or, fractions, n/a — slash must not become a space.
+        string c = OcrProcessor.SmokeCleanForSpeech(
+            "Take 1/2 now and/or n/a later.",
+            comicBook: true);
+        Assert.Contains("1/2", c, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("and/or", c, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("n/a", c, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("1 2", c, StringComparison.Ordinal);
+        Assert.DoesNotContain("and or", c, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void Catalog_includes_deco_strip_symbols()
     {
         var rule = SpeechTextRulesCatalog.CreateDefaults()
@@ -68,7 +82,39 @@ public class SpeechRulesAndPauseTests
         Assert.NotNull(rule);
         Assert.Equal(SpeechTextRuleStage.Decorators, rule!.Stage);
         Assert.Contains("\\-", rule.Pattern, StringComparison.Ordinal);
+        Assert.Contains("/", rule.Pattern, StringComparison.Ordinal);
         Assert.True(rule.Enabled);
+    }
+
+    [Fact]
+    public void Merge_bumps_legacy_deco_strip_symbols_to_keep_slash()
+    {
+        var stored = SpeechTextRulesCatalog.CreateDefaults();
+        var idx = stored.FindIndex(r => r.Id == "deco-strip-symbols");
+        Assert.True(idx >= 0);
+        stored[idx] = stored[idx].Clone();
+        // Exact keep-list shipped before slash was added.
+        stored[idx].Pattern = @"[^\p{L}\p{N}\s.!?',\-\x1C-\x1F]+";
+        stored[idx].Enabled = false;
+
+        var merged = SpeechTextRulesCatalog.MergeWithDefaults(stored);
+        var rule = merged.First(r => r.Id == "deco-strip-symbols");
+        Assert.Contains("/", rule.Pattern, StringComparison.Ordinal);
+        Assert.False(rule.Enabled); // user off-switch kept
+    }
+
+    [Fact]
+    public void Merge_leaves_custom_deco_strip_symbols_pattern()
+    {
+        const string custom = @"[^\p{L}\p{N}\s]+";
+        var stored = SpeechTextRulesCatalog.CreateDefaults();
+        var idx = stored.FindIndex(r => r.Id == "deco-strip-symbols");
+        stored[idx] = stored[idx].Clone();
+        stored[idx].Pattern = custom;
+
+        var merged = SpeechTextRulesCatalog.MergeWithDefaults(stored);
+        var rule = merged.First(r => r.Id == "deco-strip-symbols");
+        Assert.Equal(custom, rule.Pattern);
     }
 
     [Fact]
@@ -144,6 +190,25 @@ public class SpeechRulesAndPauseTests
         Assert.Equal("'tis", SpeechRulesEngine.ToCleanedLookup("'tis"));
         Assert.Equal("'90s", SpeechRulesEngine.ToCleanedLookup("'90s"));
         Assert.Equal("hello world", SpeechRulesEngine.ToCleanedLookup("hello ' world"));
+        Assert.Equal("and/or", SpeechRulesEngine.ToCleanedLookup("and/or"));
+        Assert.Equal("1/2", SpeechRulesEngine.ToCleanedLookup("1/2"));
+    }
+
+    [Fact]
+    public void Speech_rule_matches_slash_form()
+    {
+        var rules = new[]
+        {
+            new SpeechRule
+            {
+                Match = "and/or",
+                Replace = "and or",
+                Kind = SpeechMatchKind.Word,
+                Enabled = true,
+            },
+        };
+        string spoken = SpeechRulesEngine.Apply("yes and/or no", rules);
+        Assert.Equal("yes and or no", spoken);
     }
 
     [Fact]

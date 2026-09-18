@@ -538,11 +538,12 @@ namespace SpeakRect
 
             // Residual symbols TTS should not speak (< > [ ] { } ( ) * # ^ & …).
             // Keep ASCII hyphen so English compounds (well-known, X-Men) stay joined;
+            // keep ASCII slash so and/or, 1/2, n/a stay joined for TTS ("slash");
             // keep . ! ? , ' and typed pause marks for the final punctuation chain.
             // Runs last in Decorators so arrow/dash/bullet rewrites finish first.
-            Add(list, "deco-strip-symbols", "Strip residual symbols (keep hyphen)",
+            Add(list, "deco-strip-symbols", "Strip residual symbols (keep hyphen, slash)",
                 SpeechTextRuleStage.Decorators,
-                @"[^\p{L}\p{N}\s.!?',\-\x1C-\x1F]+",
+                @"[^\p{L}\p{N}\s.!?',/\-\x1C-\x1F]+",
                 " ", ignoreCase: false);
 
             return list;
@@ -603,6 +604,19 @@ namespace SpeakRect
                 if (RetiredBuiltInIds.Contains(id))
                     continue;
 
+                // Pre-slash keep-list still in old profiles. Bump that exact
+                // shipped pattern so `/` survives without Speech → Reset all.
+                // Any other (customized) pattern is left as stored.
+                if (id.Equals("deco-strip-symbols", StringComparison.OrdinalIgnoreCase) &&
+                    byId.TryGetValue(id, out var decoDef) &&
+                    IsLegacyDecoStripSymbolsPattern(s.Pattern))
+                {
+                    var bumped = decoDef.Clone();
+                    bumped.Enabled = s.Enabled;
+                    result.Add(bumped);
+                    continue;
+                }
+
                 bool isBuiltIn = byId.ContainsKey(id) || s.IsBuiltIn;
                 if (!SpeechTextRule.TryNormalize(
                         id, s.Name, s.Stage, s.Pattern, s.Replace,
@@ -620,6 +634,17 @@ namespace SpeakRect
 
             return result.Count > 0 ? result : defaults;
         }
+
+        /// <summary>
+        /// Shipped <c>deco-strip-symbols</c> keep-list before ASCII slash was
+        /// added. Used to bump stored profiles that still have this exact pattern.
+        /// </summary>
+        private const string LegacyDecoStripSymbolsPattern =
+            @"[^\p{L}\p{N}\s.!?',\-\x1C-\x1F]+";
+
+        private static bool IsLegacyDecoStripSymbolsPattern(string? pattern) =>
+            !string.IsNullOrWhiteSpace(pattern) &&
+            string.Equals(pattern.Trim(), LegacyDecoStripSymbolsPattern, StringComparison.Ordinal);
 
         private static void AddAbbrev(
             List<SpeechTextRule> list, string id, string name, string pattern, string replace) =>

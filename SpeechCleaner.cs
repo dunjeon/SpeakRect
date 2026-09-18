@@ -434,7 +434,7 @@ namespace SpeakRect
 
             // Final punctuation chain (after abbrev expand so "mr." is already "mister"):
             //   1) strip everything that is not a pause mark (. ! ? ,), hyphen,
-            //      letter/digit-adjacent apostrophe, or typed pause char
+            //      ASCII slash, letter/digit-adjacent apostrophe, or typed pause char
             //   2) collapse adjacent pause marks (!? / !!! / ?! / ,,) down to ONE mark
             //   3) when custom encodings on: keep . ! ? (TTS prosody) and insert
             //      sentence pause mark AFTER each; replace , → comma pause mark
@@ -602,8 +602,9 @@ namespace SpeakRect
         /// <list type="number">
         /// <item><b>Strip</b> non-pause punctuation (quotes, colons, symbols,
         /// semicolons, … → space). Keep <c>.</c> <c>!</c> <c>?</c> <c>,</c>,
-        /// ASCII hyphen (English compounds), typed pause marks, and apostrophes
-        /// next to a letter or digit (contractions, possessives, elisions).
+        /// ASCII hyphen (English compounds), ASCII slash (<c>and/or</c>,
+        /// <c>1/2</c>), typed pause marks, and apostrophes next to a letter
+        /// or digit (contractions, possessives, elisions).
         /// True orphan apostrophes (no letter/digit neighbor) and orphan hyphens
         /// (not letter-bounded) → space.</item>
         /// <item><b>Collapse</b> adjacent pause marks to the first one only
@@ -625,10 +626,11 @@ namespace SpeakRect
             string s = input;
 
             // ---- 1) Strip non-pause punctuation ----
-            // Keep letters, digits, whitespace, . ! ? , ' - and typed pause marks.
+            // Keep letters, digits, whitespace, . ! ? , ' - / and typed pause marks.
             // Hyphen stays for English compounds (well-known, X-Men); orphan - dropped below.
+            // Slash stays for and/or, 1/2, n/a (TTS says "slash").
             s = Regex.Replace(s,
-                $@"[^\p{{L}}\p{{N}}\s.!?',\-{PauseMarkComma}{PauseMarkSentence}{PauseMarkOther}{PauseMarkBubble}]+",
+                $@"[^\p{{L}}\p{{N}}\s.!?',/\-{PauseMarkComma}{PauseMarkSentence}{PauseMarkOther}{PauseMarkBubble}]+",
                 " ");
             // Drop only true-orphan apostrophes (no letter/digit on either side).
             // Keep don't / John's / kids' / ol' / 'tis / '90s.

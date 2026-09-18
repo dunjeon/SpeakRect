@@ -694,7 +694,7 @@ namespace SpeakRect
 
         protected override bool IsInputKey(Keys keyData)
         {
-            if (keyData is Keys.Up or Keys.Down or Keys.Left or Keys.Right or Keys.Delete or Keys.Escape)
+            if (keyData is Keys.Up or Keys.Down or Keys.Left or Keys.Right or Keys.Delete or Keys.Back or Keys.Escape)
                 return true;
             if (keyData is (Keys.Control | Keys.Up) or (Keys.Control | Keys.Down))
                 return true;

@@ -213,7 +213,8 @@ namespace SpeakRect
         /// Map a user-facing Find string to the form used in cleaned OCR after
         /// <c>CleanForSpeech</c> punctuation normalize: lowercase, apostrophes
         /// next to a letter or digit kept (contractions, possessives, elisions),
-        /// other punctuation → space, spaces collapsed. Public for tests / UI.
+        /// ASCII hyphen and slash kept, other punctuation → space, spaces
+        /// collapsed. Public for tests / UI.
         /// </summary>
         public static string ToCleanedLookup(string? match)
         {
@@ -225,9 +226,9 @@ namespace SpeakRect
                  .Replace('\u2018', '\'')
                  .Replace('\u2032', '\'')
                  .Replace('\u02BC', '\'');
-            // Keep letters, digits, whitespace, apostrophe, hyphen — mirrors
+            // Keep letters, digits, whitespace, apostrophe, hyphen, slash — mirrors
             // NormalizeSpeechPunctuation (other marks become spaces).
-            s = Regex.Replace(s, @"[^\p{L}\p{N}\s'\-]+", " ");
+            s = Regex.Replace(s, @"[^\p{L}\p{N}\s'/\-]+", " ");
             // Drop only true-orphan apostrophes (no letter/digit neighbor).
             s = Regex.Replace(s, @"(?<![\p{L}\p{N}])'(?![\p{L}\p{N}])", " ");
             // Drop orphan hyphens (not letter-letter).

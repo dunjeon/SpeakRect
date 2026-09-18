@@ -22,6 +22,18 @@ public class SpeechCleanerTests
     }
 
     [Fact]
+    public void Keeps_slash_in_and_or_fractions_and_na()
+    {
+        string cleaned = SpeechCleaner.CleanForSpeech(
+            "Take 1/2 now and/or n/a later.", comicBook: true);
+        Assert.Contains("1/2", cleaned, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("and/or", cleaned, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("n/a", cleaned, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("1 2", cleaned, StringComparison.Ordinal);
+        Assert.DoesNotContain("and or", cleaned, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void Keeps_possessive_and_elision_apostrophes()
     {
         string cleaned = SpeechCleaner.CleanForSpeech(

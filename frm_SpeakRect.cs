@@ -283,6 +283,13 @@ namespace SpeakRect
         {
             if (!Visible) return;
 
+            if (e.KeyCode == Keys.Delete && !e.Control && !e.Alt && !e.Shift)
+            {
+                if (ClearActiveRegionSlot())
+                    e.Handled = true;
+                return;
+            }
+
             var chord = HotkeyChord.FromKeyEvent(e);
             if (chord.IsEmpty) return;
 
@@ -1469,6 +1476,11 @@ namespace SpeakRect
                     ClearFollowSession();
                     return true;
                 }
+                if (key == Keys.Delete)
+                {
+                    ClearActiveRegionSlot();
+                    return true;
+                }
             }
 
             return base.ProcessCmdKey(ref msg, keyData);
@@ -1539,6 +1551,7 @@ namespace SpeakRect
         /// <summary>
         /// Overlay arrow shortcuts without requiring form focus (sidebar chrome
         /// is NOACTIVATE and used to steal focus away from ProcessCmdKey).
+        /// Delete is not hooked: it only clears a slot while the overlay has focus.
         /// </summary>
         private IntPtr KeyboardHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
         {
@@ -1594,6 +1607,32 @@ namespace SpeakRect
                     SetOverlayOpacity(Opacity - OpacityStep);
                     break;
             }
+        }
+
+        /// <summary>
+        /// Overlay Delete: drop the active F1–F8 slot (live + saved + ini).
+        /// Follow (R9) is untouched. Returns true when the key should be consumed.
+        /// </summary>
+        private bool ClearActiveRegionSlot()
+        {
+            if (!Visible || IsToolWindowOpen || IsDisposed)
+                return false;
+
+            _current?.Stop();
+            if (_isDrawing)
+                CancelDrawing();
+
+            // Live fields first: SyncRegionsToSettings commits current geometry
+            // into the dict, which would resurrect the slot if these were still set.
+            _currentLasso.Clear();
+            _currentRect = Rectangle.Empty;
+            _currentEllipse = Rectangle.Empty;
+            _savedRegions.Remove(_activeRectKey);
+
+            SyncRegionsToSettings();
+            try { AppSettings.Current.Save(); } catch { /* ignore */ }
+            Invalidate();
+            return true;
         }
 
         /// <summary>Start / resume floating Follow preview (↑ on overlay). Does not speak.</summary>
@@ -2902,14 +2941,7 @@ namespace SpeakRect
 
             if (keyData == Keys.Delete)
             {
-                _savedRegions.Remove(_activeRectKey);
-                _currentLasso.Clear();
-                _currentRect = Rectangle.Empty;
-                _currentEllipse = Rectangle.Empty;
-                // Persist clear like SaveCurrentSelection — otherwise restart resurrects slot.
-                SyncRegionsToSettings();
-                try { AppSettings.Current.Save(); } catch { /* ignore */ }
-                Invalidate();
+                ClearActiveRegionSlot();
                 return true;
             }
 

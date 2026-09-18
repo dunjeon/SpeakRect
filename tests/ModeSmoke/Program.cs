@@ -428,6 +428,16 @@ Console.WriteLine("--- Speech cleaner ---");
             xmen.Contains("x-men", StringComparison.OrdinalIgnoreCase),
             $"clean={TruncateForSmoke(xmen, 80)}");
 
+        string slash = OcrProcessor.SmokeCleanForSpeech(
+            "Take 1/2 now and/or n/a later.", true);
+        Check("slash kept in 1/2 and/or n/a (not stripped to space)",
+            slash.Contains("1/2", StringComparison.OrdinalIgnoreCase) &&
+            slash.Contains("and/or", StringComparison.OrdinalIgnoreCase) &&
+            slash.Contains("n/a", StringComparison.OrdinalIgnoreCase) &&
+            !slash.Contains("1 2", StringComparison.Ordinal) &&
+            !slash.Contains("and or", StringComparison.OrdinalIgnoreCase),
+            $"clean={TruncateForSmoke(slash, 100)}");
+
         string ending = OcrProcessor.SmokeCleanForSpeech("the end-ing was", true);
         Check("end-ing suffix rejoins to ending",
             Regex.IsMatch(ending, @"\bending\b", RegexOptions.IgnoreCase),

@@ -767,6 +767,14 @@ namespace SpeakRect
                     e.Handled = true;
                     _ = RunSpeakAsync();
                 }
+                else if ((e.KeyCode == Keys.Delete || e.KeyCode == Keys.Back) &&
+                         !_speakBusy &&
+                         _refine.SelectedIndex >= 0 &&
+                         ActiveControl is not TextBoxBase)
+                {
+                    e.Handled = true;
+                    _refine.DeleteSelected();
+                }
             };
         }
 
